@@ -1,0 +1,6 @@
+{
+  "modelId": "",
+  "contentType": "application/json",
+  "accept": "application/json",
+  "body": "{\"prompt\":\"<|begin_of_text|><|start_header_id|>user<|end_header_id|>\\nAct as a Shakespeare and write a poem on machine Learning<|eot_id|><|start_header_id|>assistant<|end_header_id|>\",\"max_gen_len\":512,\"temperature\":0.5,\"top_p\":0.9}"
+}
