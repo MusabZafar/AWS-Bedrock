@@ -1,16 +1,16 @@
+import base64
 import io
 import json
+import runpy
+import sys
 from pathlib import Path
 
+import boto3
 import pytest
 from botocore.exceptions import ClientError
 
-from cloud_ai_examples.bedrock import (
-    STABLE_IMAGE_CORE_MODEL,
-    embed_text,
-    generate_image,
-    generate_text,
-)
+from cloud_ai_examples import cli
+from cloud_ai_examples.bedrock import embed_text, generate_image, generate_text
 from cloud_ai_examples.blog import lambda_handler
 from cloud_ai_examples.rag import answer_question, build_index, load_index, similarity, split_text
 
@@ -110,7 +110,7 @@ def test_s3_failure_is_not_reported_as_success(monkeypatch):
 def test_image_request_and_filtered_response():
     class ImageBedrock:
         def invoke_model(self, **kwargs):
-            assert kwargs["modelId"] == STABLE_IMAGE_CORE_MODEL
+            assert kwargs["modelId"] == "stability.stable-image-ultra-v1:1"
             assert json.loads(kwargs["body"]) == {"prompt": "A mountain", "output_format": "png"}
             return {
                 "body": io.BytesIO(b'{"finish_reasons": ["Filter reason: prompt"], "images": []}')
@@ -118,3 +118,48 @@ def test_image_request_and_filtered_response():
 
     with pytest.raises(RuntimeError, match="usable image"):
         generate_image(ImageBedrock(), "A mountain")
+
+
+def test_image_cli_uses_ultra_region_even_with_text_region(monkeypatch, tmp_path):
+    png_signature = b"\x89PNG\r\n\x1a\n"
+    output = tmp_path / "image.png"
+
+    class ImageBedrock:
+        def invoke_model(self, **kwargs):
+            assert kwargs["modelId"] == "stability.stable-image-ultra-v1:1"
+            images = [base64.b64encode(png_signature).decode("ascii")]
+            return {"body": io.BytesIO(json.dumps({"images": images}).encode())}
+
+    def image_client(region):
+        assert region == "us-west-2"
+        return ImageBedrock()
+
+    monkeypatch.setenv("AWS_REGION", "us-east-1")
+    monkeypatch.delenv("BEDROCK_IMAGE_MODEL_ID", raising=False)
+    monkeypatch.setattr(cli, "runtime_client", image_client)
+    monkeypatch.setattr(sys, "argv", ["bedrock-demo", "image", "A mountain", str(output)])
+    cli.main()
+    assert output.read_bytes() == png_signature
+
+
+@pytest.mark.parametrize("request_format", ["text", "chat"])
+def test_sagemaker_cli_uses_endpoint_request_format(monkeypatch, request_format):
+    script = Path(__file__).resolve().parents[1] / "examples" / "sagemaker_endpoint.py"
+    args = [str(script), "example-endpoint", "What is vector search?"]
+    if request_format == "chat":
+        args.extend(["--format", "chat"])
+    monkeypatch.setattr(sys, "argv", args)
+
+    class FakeSageMaker:
+        def invoke_endpoint(self, **kwargs):
+            assert kwargs["EndpointName"] == "example-endpoint"
+            request = json.loads(kwargs["Body"])
+            if request_format == "chat":
+                assert request["messages"] == [{"role": "user", "content": args[2]}]
+                assert request["stream"] is False
+            else:
+                assert request["inputs"] == args[2]
+            return {"Body": io.BytesIO(b"{}")}
+
+    monkeypatch.setattr(boto3, "client", lambda *_args, **_kwargs: FakeSageMaker())
+    runpy.run_path(str(script), run_name="__main__")

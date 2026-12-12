@@ -6,7 +6,7 @@ Five Python examples for learning Amazon Bedrock and SageMaker AI, from sending 
 | --- | --- |
 | `bedrock-demo chat` | Generate text with the Bedrock Converse API |
 | `bedrock-demo index` and `bedrock-demo ask` | Embed PDF passages, find similar passages, and show source pages |
-| `bedrock-demo image` | Generate a PNG with Stability AI Stable Image Core on Bedrock |
+| `bedrock-demo image` | Generate a PNG with Stability AI Stable Image Ultra on Bedrock |
 | `cloud_ai_examples.blog.lambda_handler` | Generate a blog draft in Lambda and write it to S3 |
 | `examples/sagemaker_endpoint.py` | Send a prompt to an existing SageMaker AI text generation endpoint |
 
@@ -35,6 +35,13 @@ In Bash, use `export AWS_REGION=us-east-1` and `export BEDROCK_TEXT_MODEL_ID=us.
 
 Grant `bedrock:InvokeModel` for the model or inference profile used by each example. Cross Region profiles may also require access to the underlying model in each destination region. Live inference can incur charges.
 
+| Workflow | Model in the example | AWS region |
+| --- | --- | --- |
+| Text, PDF answers, blog drafts | [Amazon Nova 2 Lite](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-2-lite.html), `us.amazon.nova-2-lite-v1:0` | `us-east-1` in the quickstart |
+| PDF embeddings | [Amazon Titan Text Embeddings V2](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-titan-text-embeddings-v2.html), `amazon.titan-embed-text-v2:0` | Same region as the PDF client in the quickstart |
+| Image generation | [Stable Image Ultra 1.0](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-stability-ai-stable-image-ultra-1-0.html), `stability.stable-image-ultra-v1:1` | `us-west-2` |
+| SageMaker chat | [Qwen3.5-2B in JumpStart](https://docs.aws.amazon.com/sagemaker/latest/dg/jumpstart-foundation-models-latest.html), `huggingface-vlm-qwen3-5-2b` | Region where you deploy the endpoint |
+
 ## Ask a question about a PDF
 
 ```text
@@ -54,10 +61,10 @@ python -m streamlit run src/cloud_ai_examples/streamlit_app.py
 ## Generate an image
 
 ```text
-bedrock-demo --region us-west-2 image "A sunrise over a quiet beach" output/beach.png
+bedrock-demo image "A sunrise over a quiet beach" output/beach.png
 ```
 
-Choose a new output path and confirm access to [Stable Image Core 1.0](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-stability-ai-stable-image-core-1-0.html) in the selected region.
+The image command defaults to `us-west-2`, independent of the region used for text and PDFs. Choose a new output path. If upgrading from 0.1.0, grant `bedrock:InvokeModel` for the Ultra model ID. To use another model that accepts the same [Stable Image request format](https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-diffusion-stable-ultra-text-image-request-response.html), set `BEDROCK_IMAGE_MODEL_ID` or pass `--image-model` after `image`.
 
 ## Run the blog Lambda
 
@@ -73,10 +80,10 @@ Upload the ZIP, set the handler to `cloud_ai_examples.blog.lambda_handler`, and 
 ## Invoke a SageMaker AI endpoint
 
 ```text
-python examples/sagemaker_endpoint.py YOUR_ENDPOINT "Explain vector search" --region us-east-1
+python examples/sagemaker_endpoint.py YOUR_ENDPOINT "Explain vector search" --region us-east-1 --format chat
 ```
 
-Use an existing endpoint that accepts the Hugging Face text generation payload and grant `sagemaker:InvokeEndpoint` for that endpoint. An endpoint can keep incurring charges until it is deleted.
+In SageMaker Studio JumpStart, you can choose Qwen3.5-2B for a new deployment. Use `--format chat` when the endpoint's sample request uses `messages`. For an existing Hugging Face endpoint whose sample request uses `inputs`, use `--format text` or omit the flag. Pass the deployed endpoint name as `YOUR_ENDPOINT` and grant `sagemaker:InvokeEndpoint` for that endpoint. An endpoint can keep incurring charges until it is deleted.
 
 ## Contributing
 

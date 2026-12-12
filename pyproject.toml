@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aws-generative-ai-examples"
-version = "0.1.0"
+version = "0.1.1"
 description = "Small, testable AWS Bedrock and SageMaker examples"
 readme = "README.md"
 requires-python = ">=3.10"

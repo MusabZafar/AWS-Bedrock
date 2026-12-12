@@ -9,7 +9,8 @@ import boto3
 from botocore.config import Config
 
 TITAN_EMBEDDING_MODEL = "amazon.titan-embed-text-v2:0"
-STABLE_IMAGE_CORE_MODEL = "stability.stable-image-core-v1:1"
+DEFAULT_IMAGE_MODEL = "stability.stable-image-ultra-v1:1"
+DEFAULT_IMAGE_REGION = "us-west-2"
 
 
 def runtime_client(region: str | None = None):
@@ -47,11 +48,11 @@ def embed_text(client, model_id: str, text: str) -> list[float]:
     return embedding
 
 
-def generate_image(client, prompt: str) -> bytes:
-    """Return the PNG bytes produced by Stability AI Stable Image Core."""
+def generate_image(client, prompt: str, *, model_id: str = DEFAULT_IMAGE_MODEL) -> bytes:
+    """Return PNG bytes from a model that uses the Stable Image text-to-image API."""
     if not prompt.strip():
         raise ValueError("Enter an image prompt")
-    data = invoke_json(client, STABLE_IMAGE_CORE_MODEL, {"prompt": prompt, "output_format": "png"})
+    data = invoke_json(client, model_id, {"prompt": prompt, "output_format": "png"})
     images = data.get("images")
     if not images or any(data.get("finish_reasons") or []):
         raise RuntimeError("The image model did not return a usable image")
