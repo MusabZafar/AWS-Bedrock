@@ -85,12 +85,34 @@ def test_lambda_success_and_validation(monkeypatch):
 def test_sample_pdf_indexes_and_retrieves_page(tmp_path):
     pdf_dir = Path(__file__).resolve().parents[1] / "examples" / "sample-pdfs"
     index_path = tmp_path / "index.json"
-    client = FakeBedrock()
-    assert build_index(client, pdf_dir, index_path, "embed") == 1
+    topics = ("review", "scope", "milestones", "risks")
+
+    class TopicBedrock(FakeBedrock):
+        def invoke_model(self, **kwargs):
+            text = json.loads(kwargs["body"])["inputText"].lower()
+            if "overview and review schedule" in text:
+                topic = "review"
+            elif "team and responsibilities" in text:
+                topic = "scope"
+            elif "pilot milestones" in text:
+                topic = "milestones"
+            elif "risks and launch decision" in text:
+                topic = "risks"
+            else:
+                topic = "scope" if "scope" in text else "review"
+            embedding = [float(candidate == topic) for candidate in topics]
+            return {"body": io.BytesIO(json.dumps({"embedding": embedding}).encode())}
+
+    client = TopicBedrock()
+    assert build_index(client, pdf_dir, index_path, "embed") == 4
     records = load_index(index_path, "embed")
-    _, sources = answer_question(client, records, "How often is Meadow reviewed?", "text", "embed")
-    assert sources == ["project-notes.pdf page 1"]
-    assert "seven-day review cycle" in client.prompt
+    for question, page, evidence in (
+        ("How often is Meadow reviewed?", 1, "seven-day review cycle"),
+        ("Who approves changes to the pilot scope?", 2, "Jordan Lee"),
+    ):
+        _, sources = answer_question(client, records, question, "text", "embed", top_k=1)
+        assert sources == [f"project-notes.pdf page {page}"]
+        assert evidence in client.prompt
 
 
 def test_s3_failure_is_not_reported_as_success(monkeypatch):

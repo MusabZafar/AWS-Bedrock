@@ -78,7 +78,16 @@ bedrock-demo index examples/sample-pdfs
 bedrock-demo ask "How often is the Meadow project reviewed?"
 ```
 
-The answer should mention a **seven-day review cycle**. The command also shows the file and page it retrieved so you can check the answer. To try your own documents or open the browser interface, see [PDF setup](docs/aws-setup.md#use-your-own-pdfs).
+The sample is a four-page brief for a fictional project. The command shows the pages it retrieved so you can check each answer.
+
+| Try asking | Expected answer |
+| --- | --- |
+| How often is the Meadow project reviewed? | Every seven days (page 1) |
+| Who approves changes to the pilot scope? | Jordan Lee (page 2) |
+| When does the pilot open? | 3 February 2027 (page 3) |
+| What must pass before the pilot expands? | Access and content checks (page 4) |
+
+To try your own documents or open the browser interface, see [PDF setup](docs/aws-setup.md#use-your-own-pdfs).
 
 ### 3. Generate an image
 
