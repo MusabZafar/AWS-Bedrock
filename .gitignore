@@ -2,3 +2,17 @@
 .env
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+dist/
+build/
+*.egg-info/
+data/
+indexes/
+output/
+AI-With-Cloud-main/
+Generative-AI-With-Cloud-main/
+aws-Bedrock-main/
+Bedrock-main (1)/
+LINKEDIN_POST.md
