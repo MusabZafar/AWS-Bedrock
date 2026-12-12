@@ -1,2 +1,3 @@
 include CONTRIBUTING.md RELEASE_NOTES.md .env.example
+include docs/aws-setup.md
 recursive-include examples *.py *.json *.pdf
